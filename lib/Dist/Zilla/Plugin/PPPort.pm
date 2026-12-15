@@ -2,7 +2,7 @@ package Dist::Zilla::Plugin::PPPort;
 
 # vi:noet:sts=4:sw=4:ts=4
 use Moose;
-with qw/Dist::Zilla::Role::FileGatherer Dist::Zilla::Role::PrereqSource Dist::Zilla::Role::AfterBuild Dist::Zilla::Role::FilePruner/;
+with qw/Dist::Zilla::Role::FileGatherer Dist::Zilla::Role::PrereqSource Dist::Zilla::Role::AfterBuild Dist::Zilla::Role::FilePruner Dist::Zilla::Role::CycloneDXSource/;
 use namespace::autoclean;
 
 use experimental 'signatures';
@@ -15,6 +15,9 @@ use Devel::PPPort 3.23;
 use File::Spec::Functions 'catdir';
 use File::pushd 'pushd';
 use List::Util 'any';
+use SBOM::CycloneDX::Component;
+use SBOM::CycloneDX::ExternalReference;
+use URI::PackageURL;
 
 has style => (
 	is  => 'ro',
@@ -106,6 +109,62 @@ sub prune_files($self) {
 	for my $file (@files) {
 		$self->zilla->prune_file($file) if $file->name eq $filename and $file->added_by !~ __PACKAGE__;
 	}
+}
+
+sub add_to_bom( $self, $bom ) {
+
+    my $purl = URI::PackageURL->new(
+        type    => 'cpan',
+        name    => 'Devel-PPPort',
+        version => $Devel::PPPort::VERSION,
+    );
+
+    my $component = SBOM::CycloneDX::Component->new(
+        version             => $purl->version,
+        type                => 'library',
+        name                => $purl->name,
+        bom_ref             => join( '@', $purl->name, $purl->version ),
+        group               => 'CPAN',
+        description         => 'Perl/Pollution/Portability',
+        licenses            => [ SBOM::CycloneDX::License->new('Artistic-1.0-Perl') ],
+        external_references => [
+
+            SBOM::CycloneDX::ExternalReference->new(
+                url  => 'https://github.com/Dual-Life/Devel-PPPort',
+                type => 'vcs',
+            ),
+
+            SBOM::CycloneDX::ExternalReference->new(
+                url  => "https://github.com/Dual-Life/Devel-PPPort/issues",
+                type => 'issue-tracker',
+            ),
+
+            SBOM::CycloneDX::ExternalReference->new(
+                url  => 'mailto:perl-security@perl.org',
+                type => 'security-contact',
+            ),
+
+            SBOM::CycloneDX::ExternalReference->new(
+                url  => 'https://metacpan.org/dist/Devel-PPPort/changes',
+                type => 'release-notes',
+            ),
+
+            SBOM::CycloneDX::ExternalReference->new(
+                url  => 'https://metacpan.org/pod/Devel::PPPort',
+                type => 'documentation',
+            ),
+
+            SBOM::CycloneDX::ExternalReference->new(
+                url  => 'https://metacpan.org/pod/distribution/Devel-PPPort/parts/inc/ppphdoc',
+                type => 'documentation',
+            ),
+
+        ],
+    );
+
+    $bom->components->add($component);
+    $bom->add_dependency( $bom->metadata->component, [$component] );
+
 }
 
 __PACKAGE__->meta->make_immutable;
