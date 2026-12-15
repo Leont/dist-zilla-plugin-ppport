@@ -154,11 +154,6 @@ sub add_to_bom( $self, $bom ) {
                 type => 'documentation',
             ),
 
-            SBOM::CycloneDX::ExternalReference->new(
-                url  => 'https://metacpan.org/pod/distribution/Devel-PPPort/parts/inc/ppphdoc',
-                type => 'documentation',
-            ),
-
         ],
     );
 
