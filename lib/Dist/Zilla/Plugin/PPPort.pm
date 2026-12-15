@@ -126,7 +126,7 @@ sub add_to_bom( $self, $bom ) {
         bom_ref             => join( '@', $purl->name, $purl->version ),
         group               => 'CPAN',
         description         => 'Perl/Pollution/Portability',
-        licenses            => [ SBOM::CycloneDX::License->new('Artistic-1.0-Perl') ],
+        licenses            => [ SBOM::CycloneDX::License->new('Artistic-1.0-Perl OR GPL-1.0-or-later') ],
         external_references => [
 
             SBOM::CycloneDX::ExternalReference->new(
